@@ -1,24 +1,14 @@
+import { useNavigate } from "react-router";
 import placeholder from "../poster_placeholder.png";
 
-function Card({ data, updateParam, cardHidden, setCardHidden, setIsLoading, theme }) {
+function Card({ data, theme }) {
   const isDark = theme === "dark";
-  async function fetchData() {
-    setIsLoading(true);
-    setCardHidden(true);
-    updateParam((prevParam) => {
-      const newParam = new URLSearchParams(prevParam);
-      newParam.forEach((_, key) => newParam.delete(key));
-      newParam.set("i", data.imdbID);
-      return newParam.toString();
-    });
-  }
-
-  if (cardHidden) return null;
+  const navigate = useNavigate();
 
   return (
     <div
       className={`movie-card ${isDark ? "card-dark" : "card-light"}`}
-      onClick={fetchData}
+      onClick={() => navigate(`/detailed-view/${data.imdbID}`)}
       title={data.Title}
     >
       {/* Poster */}
