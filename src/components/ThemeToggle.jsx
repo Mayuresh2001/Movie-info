@@ -1,26 +1,26 @@
-import { Sun } from 'lucide-react';
-import { Moon } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
+import { useTheme } from '../hooks/useTheme';
 
-const ThemeToggle = ({ theme, toggleTheme }) => {
+const ThemeToggle = () => {
+  const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
 
   return (
     <button
-          onClick={toggleTheme}
-          className={`theme-toggle ${isDark ? 'theme-toggle-dark' : 'theme-toggle-light'}`}
-          title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          aria-label="Toggle theme"
-        >
-          <span className="theme-toggle-track">
-            <span className="theme-toggle-thumb">
-              {isDark ? <Moon size={16} /> : <Sun size={16} />}
-            </span>
-          </span>
-          <span className="theme-toggle-label">
-            {isDark ? 'Dark' : 'Light'}
-          </span>
-        </button>
-  )
-}
+      className={`theme-toggle ${isDark ? 'toggle-dark' : 'toggle-light'}`}
+      onClick={toggleTheme}
+      aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+      title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+    >
+      <div className="toggle-thumb">
+        {isDark ? (
+          <Moon size={13} className="toggle-icon text-indigo-400" />
+        ) : (
+          <Sun size={13} className="toggle-icon text-amber-500" />
+        )}
+      </div>
+    </button>
+  );
+};
 
-export default ThemeToggle
+export default ThemeToggle;

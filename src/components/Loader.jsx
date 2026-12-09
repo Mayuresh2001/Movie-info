@@ -1,5 +1,3 @@
-import React from 'react';
-
 function Loader({ theme }) {
   const isDark = theme === 'dark';
   return (

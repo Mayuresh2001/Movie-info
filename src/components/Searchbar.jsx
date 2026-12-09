@@ -1,18 +1,32 @@
 import { Search, X } from "lucide-react";
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect } from "react";
 
 // Popular genre/mood quick-search chips
 const QUICK_SEARCHES = [
   "Action", "Comedy", "Horror", "Sci-Fi", "Thriller", "Romance", "Drama", "Animation",
 ];
 
-function Searchbar({ updateParam, setCardHidden, theme }) {
+function Searchbar({ query = "", onSearch, theme }) {
   const isDark = theme === "dark";
   const inputRef = useRef(null);
   const debounceTimer = useRef(null);
+  const lastCommittedQuery = useRef(query);
 
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(query);
   const [isFocused, setIsFocused] = useState(false);
+
+  // Sync input when URL search param changes externally (e.g. Navbar reset or Back)
+  useEffect(() => {
+    if (query !== lastCommittedQuery.current) {
+      lastCommittedQuery.current = query;
+      setValue(query);
+    }
+  }, [query]);
+
+  // Clear pending debounce on unmount
+  useEffect(() => {
+    return () => clearTimeout(debounceTimer.current);
+  }, []);
 
   // ── Ctrl+K / Cmd+K to focus ──────────────────────────────────────────────
   useEffect(() => {
@@ -26,31 +40,23 @@ function Searchbar({ updateParam, setCardHidden, theme }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // ── Debounced search (400 ms) ─────────────────────────────────────────────
-  const fireSearch = useCallback(
-    (query) => {
-      updateParam((prev) => {
-        const p = new URLSearchParams(prev);
-        p.forEach((_, key) => p.delete(key));
-        if (query.trim()) p.set("s", query.trim());
-        else p.delete("s");
-        return p.toString();
-      });
-    },
-    [updateParam]
-  );
+  const commitSearch = (nextValue) => {
+    const trimmed = nextValue.trim();
+    lastCommittedQuery.current = trimmed;
+    onSearch(trimmed);
+  };
 
   function handleInput(e) {
     const v = e.target.value;
     setValue(v);
     clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout(() => fireSearch(v), 400);
+    debounceTimer.current = setTimeout(() => commitSearch(v), 400);
   }
 
   function handleKeyDown(e) {
     if (e.key === "Enter") {
       clearTimeout(debounceTimer.current);
-      fireSearch(value);
+      commitSearch(value);
     }
     if (e.key === "Escape") handleClear();
   }
@@ -58,13 +64,14 @@ function Searchbar({ updateParam, setCardHidden, theme }) {
   function handleClear() {
     setValue("");
     clearTimeout(debounceTimer.current);
-    fireSearch("");
+    commitSearch("");
     inputRef.current?.focus();
   }
 
   function handleChip(label) {
+    clearTimeout(debounceTimer.current);
     setValue(label);
-    fireSearch(label);
+    commitSearch(label);
     inputRef.current?.focus();
   }
 
@@ -92,9 +99,9 @@ function Searchbar({ updateParam, setCardHidden, theme }) {
             value={value}
             placeholder="Search movies, TV shows, series…"
             className="search-input searchbox"
-            onInput={handleInput}
+            onChange={handleInput}
             onKeyDown={handleKeyDown}
-            onFocus={() => { setIsFocused(true); setCardHidden(false); }}
+            onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             autoComplete="off"
             spellCheck="false"
@@ -103,9 +110,13 @@ function Searchbar({ updateParam, setCardHidden, theme }) {
 
           {/* Clear */}
           {value.length > 0 && (
-            <button onClick={handleClear} title="Clear (Esc)"
+            <button
+              type="button"
+              onClick={handleClear}
+              title="Clear (Esc)"
               className={`search-clear-btn ${isDark ? "clear-dark" : "clear-light"}`}
-              aria-label="Clear search">
+              aria-label="Clear search"
+            >
               <X size={13} strokeWidth={2.5} />
             </button>
           )}
@@ -126,7 +137,7 @@ function Searchbar({ updateParam, setCardHidden, theme }) {
           <button
             className="search-submit-btn"
             type="button"
-            onClick={() => { clearTimeout(debounceTimer.current); fireSearch(value); }}
+            onClick={() => { clearTimeout(debounceTimer.current); commitSearch(value); }}
             aria-label="Search"
           >
             <Search size={15} strokeWidth={2.5} style={{ marginRight: "6px" }} />
@@ -186,7 +197,6 @@ function Searchbar({ updateParam, setCardHidden, theme }) {
         ))}
       </div>
     </div>
-
   );
 }
 
